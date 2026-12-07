@@ -1,6 +1,6 @@
 import PhysicsEngine from "@magic-spells/physics-engine";
 import FrameEngine from "@magic-spells/frame-engine";
-//#region src/event-emitter.js
+// src/event-emitter.js
 var EventEmitter = class {
 	#events;
 	constructor() {
@@ -65,8 +65,7 @@ var EventEmitter = class {
 		return this;
 	}
 };
-//#endregion
-//#region src/color.js
+// src/color.js
 /**
 * Color normalization for captured computed styles.
 *
@@ -318,8 +317,7 @@ function parseColor(colorString) {
 		alpha: parts.length > 3 ? parts[3] : 1
 	};
 }
-//#endregion
-//#region src/blob-style.js
+// src/blob-style.js
 /**
 * The blob's static base styles — everything that does not come from a keyframe.
 * Its own module so it can be asserted without a DOM.
@@ -348,8 +346,7 @@ function blobBaseStyle(fromMeasure, toMeasure, zIndex) {
 		willChange: "top, left, width, height, opacity"
 	};
 }
-//#endregion
-//#region src/blob-container.js
+// src/blob-container.js
 /**
 * Where the blob lives for a flight. Its own module so the resolution rules can be
 * asserted without a DOM (see test/blob-container.test.mjs).
@@ -388,8 +385,7 @@ function resolveBlobContainer(override, base, fallback) {
 function isElement(value) {
 	return typeof value === "object" && value.nodeType === 1 && typeof value.appendChild === "function";
 }
-//#endregion
-//#region src/shadow.js
+// src/shadow.js
 /**
 * Box-shadow capture and interpolation.
 *
@@ -477,8 +473,7 @@ function clamp$1(value, min, max) {
 function round$1(value) {
 	return Math.round(value * 100) / 100;
 }
-//#endregion
-//#region src/morph-engine.js
+// src/morph-engine.js
 var TRAVEL = 1e3;
 var SETTLE_POSITION_EPSILON = 1;
 var SETTLE_DELTA_EPSILON = .5;
@@ -1451,8 +1446,7 @@ var MorphEngine = class extends EventEmitter {
 		this.#savedInline.delete(element);
 	}
 };
-//#endregion
-//#region src/morph-group.js
+// src/morph-group.js
 /**
 * Per-item launch offset. A negative stagger runs the set in reverse order —
 * the last item launches first — same convention as timeline-engine's clips.
@@ -1634,7 +1628,6 @@ var MorphGroup = class extends EventEmitter {
 		this.#pendingLaunches.clear();
 	}
 };
-//#endregion
 export { MorphEngine, MorphGroup };
 
 //# sourceMappingURL=morph-engine.esm.js.map

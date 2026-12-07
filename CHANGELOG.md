@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.3
+
+### Changed
+
+- **`@magic-spells/physics-engine` `^2.0.0`** (was `^1.0.0`). The spring is solved
+  analytically now, so a flight takes the same path at every refresh rate and a dropped frame
+  no longer stretches it. Curves are very slightly springier: the old integrator undershot.
+  morph-engine's API is unchanged, and `attraction` and `friction` mean what they did.
+  physics-engine 2 depends on `@magic-spells/event-emitter`, which npm installs with it. The
+  UMD build, which bundles both engines, grows 0.35 KB gzip (13.05 to 13.41 KB).
+- Dev dependencies are on their latest versions (ESLint 10, globals 17, Vite 8.4, Prettier
+  3.10, Terser 5.51). The built ESM file differs only in the bundler's section comments.
+
 ## 0.4.2
 
 ### Added

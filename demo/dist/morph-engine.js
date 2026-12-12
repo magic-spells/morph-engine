@@ -2,11 +2,11 @@
 	typeof exports === "object" && typeof module !== "undefined" ? factory(exports) : typeof define === "function" && define.amd ? define(["exports"], factory) : (global = typeof globalThis !== "undefined" ? globalThis : global || self, factory(global.MorphEngine = {}));
 })(this, function(exports) {
 	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
-	//#region node_modules/@magic-spells/physics-engine/dist/physics-engine.esm.js
-	var f = class {
-		#t;
+	// node_modules/@magic-spells/event-emitter/dist/event-emitter.esm.js
+	var EventEmitter$1 = class {
+		#events;
 		constructor() {
-			this.#t = /* @__PURE__ */ new Map();
+			this.#events = /* @__PURE__ */ new Map();
 		}
 		/**
 		* Binds a listener to an event.
@@ -15,10 +15,12 @@
 		* @returns {EventEmitter} The current instance for chaining.
 		* @throws {TypeError} If the listener is not a function.
 		*/
-		on(t, i) {
-			if (typeof i != "function") throw new TypeError("Listener must be a function");
-			const s = this.#t.get(t) || [];
-			return s.includes(i) || s.push(i), this.#t.set(t, s), this;
+		on(event, listener) {
+			if (typeof listener !== "function") throw new TypeError("Listener must be a function");
+			const listeners = this.#events.get(event) || [];
+			if (!listeners.includes(listener)) listeners.push(listener);
+			this.#events.set(event, listeners);
+			return this;
 		}
 		/**
 		* Unbinds a listener from an event.
@@ -26,11 +28,16 @@
 		* @param {Function} listener - The listener function to unbind.
 		* @returns {EventEmitter} The current instance for chaining.
 		*/
-		off(t, i) {
-			const s = this.#t.get(t);
-			if (!s) return this;
-			const e = s.indexOf(i);
-			return e !== -1 && (s.splice(e, 1), s.length === 0 ? this.#t.delete(t) : this.#t.set(t, s)), this;
+		off(event, listener) {
+			const listeners = this.#events.get(event);
+			if (!listeners) return this;
+			const index = listeners.indexOf(listener);
+			if (index !== -1) {
+				listeners.splice(index, 1);
+				if (listeners.length === 0) this.#events.delete(event);
+				else this.#events.set(event, listeners);
+			}
+			return this;
 		}
 		/**
 		* Triggers an event and calls all bound listeners.
@@ -38,145 +45,164 @@
 		* @param {...*} args - Arguments to pass to the listener functions.
 		* @returns {boolean} True if the event had listeners, false otherwise.
 		*/
-		emit(t, ...i) {
-			const s = this.#t.get(t);
-			if (!s || s.length === 0) return !1;
-			const e = s.slice();
-			for (let n = 0, r = e.length; n < r; ++n) try {
-				e[n].apply(this, i);
-			} catch (h) {
-				console.error(`Error in listener for event '${t}':`, h);
+		emit(event, ...args) {
+			const listeners = this.#events.get(event);
+			if (!listeners || listeners.length === 0) return false;
+			for (let i = 0, n = listeners.length; i < n; ++i) try {
+				listeners[i].apply(this, args);
+			} catch (error) {
+				console.error(`Error in listener for event '${event}':`, error);
 			}
-			return !0;
+			return true;
 		}
 		/**
 		* Removes all listeners for a specific event or all events.
 		* @param {string} [event] - The event to remove listeners from. If not provided, removes all listeners.
 		* @returns {EventEmitter} The current instance for chaining.
 		*/
-		removeAllListeners(t) {
-			return t ? this.#t.delete(t) : this.#t.clear(), this;
+		removeAllListeners(event) {
+			if (event) this.#events.delete(event);
+			else this.#events.clear();
+			return this;
 		}
 	};
-	var b = class extends f {
-		#t;
-		#u;
-		#o;
+	// node_modules/@magic-spells/physics-engine/dist/physics-engine.esm.js
+	var t$1 = 16.66;
+	var n$1 = 1e-9;
+	var r$1 = class extends EventEmitter$1 {
 		#e;
-		#s;
+		#t;
 		#n;
 		#r;
-		#h;
 		#i;
-		/**
-		* Creates an instance of PhysicsEngine.
-		* @param {number} [attraction=0.026] - The attraction value for physics-based animation (0 < attraction < 1).
-		* @param {number} [friction=0.28] - The friction value for physics-based animation (0 < friction < 1).
-		*/
-		constructor({ attraction: t = .026, friction: i = .28 } = {}) {
-			if (super(), !Number.isFinite(t) || t <= 0 || t >= 1) throw new Error("Attraction must be a number between 0 and 1 (exclusive).");
-			if (!Number.isFinite(i) || i <= 0 || i >= 1) throw new Error("Friction must be a number between 0 and 1 (exclusive).");
-			this.#t = t, this.#u = i, this.#o = 1 - i, this.#e = 0, this.#s = 0, this.#n = 0, this.isAnimating = !1, this.#r = null, this.#h = 0, this.#i = null;
+		#a;
+		#o;
+		#s;
+		#c;
+		#l;
+		constructor({ attraction: e = .026, friction: t = .28 } = {}) {
+			if (super(), !Number.isFinite(e) || e <= 0 || e >= 1) throw Error("Attraction must be a number between 0 and 1 (exclusive).");
+			if (!Number.isFinite(t) || t <= 0 || t >= 1) throw Error("Friction must be a number between 0 and 1 (exclusive).");
+			this.#e = e, this.#t = t, this.#n = 0, this.#r = 0, this.#i = 0, this.#a = 0, this.isAnimating = !1, this.#o = null, this.#s = 0, this.#c = null, this.#l = null;
 		}
-		/**
-		* Animates from a start value to an end value.
-		* @param {number} startValue - The starting value.
-		* @param {number} endValue - The target value.
-		* @param {number} [velocity=0] - Initial velocity.
-		* @returns {Promise} Resolves when animation completes or is stopped.
-		*/
-		animateTo(t, i, s = 0) {
-			if (!Number.isFinite(t)) throw new Error("startValue must be a finite number.");
-			if (!Number.isFinite(i)) throw new Error("endValue must be a finite number.");
-			if (!Number.isFinite(s)) throw new Error("velocity must be a finite number.");
-			if (this.isAnimating && this.#m(), t === i && s === 0) return this.emit("change", {
-				position: i,
+		#u(e, t) {
+			let r = Math.sqrt(this.#e), i = -Math.log(1 - this.#t) / (2 * r);
+			if (Math.abs(i - 1) < n$1) return {
+				regime: "critical",
+				naturalFrequency: r,
+				a: e,
+				b: t + r * e
+			};
+			if (i < 1) {
+				let n = r * Math.sqrt(1 - i * i);
+				return {
+					regime: "under",
+					naturalFrequency: r,
+					dampingRatio: i,
+					dampedFrequency: n,
+					a: e,
+					b: (t + i * r * e) / n
+				};
+			}
+			let a = r * Math.sqrt(i * i - 1), o = -i * r + a, s = -i * r - a, c = (t - s * e) / (o - s);
+			return {
+				regime: "over",
+				root1: o,
+				root2: s,
+				a: c,
+				b: e - c
+			};
+		}
+		#d(e) {
+			let t = this.#l;
+			if (t.regime === "critical") {
+				let n = Math.exp(-t.naturalFrequency * e), r = t.a + t.b * e;
+				return {
+					displacement: n * r,
+					velocity: n * (t.b - t.naturalFrequency * r)
+				};
+			}
+			if (t.regime === "under") {
+				let { naturalFrequency: n, dampingRatio: r, dampedFrequency: i, a, b: o } = t, s = Math.exp(-r * n * e), c = Math.cos(i * e), l = Math.sin(i * e);
+				return {
+					displacement: s * (a * c + o * l),
+					velocity: s * ((o * i - r * n * a) * c - (a * i + r * n * o) * l)
+				};
+			}
+			let n = t.a * Math.exp(t.root1 * e), r = t.b * Math.exp(t.root2 * e);
+			return {
+				displacement: n + r,
+				velocity: t.root1 * n + t.root2 * r
+			};
+		}
+		#f(e) {
+			this.#l = this.#u(this.#r - this.#i, this.#n), this.#o = e;
+		}
+		animateTo(e, n, r = 0) {
+			if (!Number.isFinite(e)) throw Error("startValue must be a finite number.");
+			if (!Number.isFinite(n)) throw Error("endValue must be a finite number.");
+			if (!Number.isFinite(r)) throw Error("velocity must be a finite number.");
+			if (this.isAnimating && this.#p(), e === n && r === 0) return this.#r = n, this.#a = e, this.#i = n, this.#n = 0, this.emit("change", {
+				position: n,
 				progress: 1
 			}), this.emit("complete", {
-				position: i,
+				position: n,
 				progress: 1
 			}), Promise.resolve();
-			this.#s = t, this.#n = i, this.#e = s, this.isAnimating = !0, this.#r = null;
-			const e = ++this.#h;
-			return new Promise((n) => {
-				this.#i = n;
-				const r = (h) => {
-					if (e !== this.#h || !this.isAnimating) return;
-					if (this.#r === null) {
-						this.#r = h, requestAnimationFrame(r);
-						return;
+			this.#r = e, this.#a = e, this.#i = n, this.#n = r, this.isAnimating = !0, this.#f(null);
+			let i = ++this.#s;
+			return new Promise((e) => {
+				this.#c = e;
+				let n = (e) => {
+					if (i !== this.#s || !this.isAnimating) return;
+					this.#o === null && (this.#o = e);
+					let r = (e - this.#o) / t$1, { displacement: a, velocity: o } = this.#d(r);
+					this.#r = this.#i + a, this.#n = o;
+					let s = this.#i - this.#a, c = 0;
+					if (s !== 0 && (c = (this.#r - this.#a) / s), this.emit("change", {
+						position: this.#r,
+						progress: c
+					}), !(i !== this.#s || !this.isAnimating)) {
+						if (Math.abs(a) < .01 && Math.abs(this.#n) < .01) {
+							this.isAnimating = !1, this.#r = this.#i, this.#n = 0;
+							let e = this.#c;
+							this.#c = null, this.emit("change", {
+								position: this.#i,
+								progress: 1
+							}), this.emit("complete", {
+								position: this.#i,
+								progress: 1
+							}), e();
+							return;
+						}
+						requestAnimationFrame(n);
 					}
-					const o = Math.min(h - this.#r, 64) / 16.66;
-					this.#r = h;
-					const a = (this.#n - this.#s) * this.#t;
-					this.#e += a * o, this.#e *= Math.pow(this.#o, o), this.#s += this.#e * o;
-					const u = this.#n - t;
-					let m = 0;
-					if (u !== 0 && (m = (this.#s - t) / u), this.emit("change", {
-						position: this.#s,
-						progress: m
-					}), Math.abs(this.#s - this.#n) < .01 && Math.abs(this.#e) < .01) {
-						this.isAnimating = !1;
-						const c = this.#i;
-						this.#i = null, this.emit("change", {
-							position: this.#n,
-							progress: 1
-						}), this.emit("complete", {
-							position: this.#n,
-							progress: 1
-						}), c();
-						return;
-					}
-					requestAnimationFrame(r);
 				};
-				requestAnimationFrame(r);
+				requestAnimationFrame(n);
 			});
 		}
-		/**
-		* Internal stop — resolves Promise without emitting 'stop'.
-		* Used when a new animateTo supersedes the current one.
-		*/
-		#m() {
-			this.isAnimating = !1, this.#i && (this.#i(), this.#i = null);
+		#p() {
+			this.isAnimating = !1, this.#c &&= (this.#c(), null);
 		}
-		/**
-		* Stops the ongoing animation.
-		* Emits 'stop' event and resolves the pending Promise.
-		*/
 		stop() {
 			if (!this.isAnimating) return;
-			this.isAnimating = !1, this.#h++;
-			const t = this.#i;
-			this.#i = null, this.emit("stop", { position: this.#s }), t && t();
+			this.isAnimating = !1, this.#s++;
+			let e = this.#c;
+			this.#c = null, this.emit("stop", { position: this.#r }), e && e();
 		}
-		/**
-		* Gets the current velocity, in units per 16.66ms frame.
-		* Same units animateTo() accepts, so it can be handed straight back in
-		* to retarget an animation without losing momentum.
-		* @returns {number} The current velocity.
-		*/
 		getVelocity() {
-			return this.#e;
+			return this.#n;
 		}
-		/**
-		* Sets the attraction value
-		* @param {number} attraction - The attraction value for physics-based animation (0 < attraction < 1).
-		*/
-		setAttraction(t) {
-			if (!Number.isFinite(t) || t <= 0 || t >= 1) throw new Error("Attraction must be a number between 0 and 1 (exclusive).");
-			this.#t = t;
+		setAttraction(e) {
+			if (!Number.isFinite(e) || e <= 0 || e >= 1) throw Error("Attraction must be a number between 0 and 1 (exclusive).");
+			this.#e = e, this.isAnimating && this.#f(null);
 		}
-		/**
-		* Sets the friction value
-		* @param {number} friction - The friction value for physics-based animation (0 < friction < 1).
-		*/
-		setFriction(t) {
-			if (!Number.isFinite(t) || t <= 0 || t >= 1) throw new Error("Friction must be a number between 0 and 1 (exclusive).");
-			this.#u = t, this.#o = 1 - t;
+		setFriction(e) {
+			if (!Number.isFinite(e) || e <= 0 || e >= 1) throw Error("Friction must be a number between 0 and 1 (exclusive).");
+			this.#t = e, this.isAnimating && this.#f(null);
 		}
 	};
-	//#endregion
-	//#region node_modules/@magic-spells/frame-engine/dist/frame-engine.esm.js
+	// node_modules/@magic-spells/frame-engine/dist/frame-engine.esm.js
 	var e = /* @__PURE__ */ new Set(/* @__PURE__ */ "display.position.float.clear.visibility.overflow.overflow-x.overflow-y.flex-direction.flex-wrap.justify-content.align-items.align-content.order.grid-template-columns.grid-template-rows.grid-template-areas.grid-auto-flow.z-index.table-layout.empty-cells.caption-side.list-style-type.list-style-position.pointer-events.user-select.box-sizing.resize.text-align.text-transform.white-space.word-break.word-wrap.font-style.font-variant.background-repeat.background-attachment.border-style.border-collapse.content.page-break-before.page-break-after.page-break-inside".split("."));
 	var t = /* @__PURE__ */ new Set([
 		"transform",
@@ -367,13 +393,13 @@
 	};
 	var r = {
 		opacity: [0, 1],
-		blur: [0, Infinity],
-		brightness: [0, Infinity],
-		contrast: [0, Infinity],
+		blur: [0, 1e400],
+		brightness: [0, 1e400],
+		contrast: [0, 1e400],
 		grayscale: [0, 1],
 		invert: [0, 1],
 		sepia: [0, 1],
-		saturate: [0, Infinity]
+		saturate: [0, 1e400]
 	};
 	var i = {
 		red: 0,
@@ -383,7 +409,7 @@
 	};
 	var a = !1;
 	function o(e, t, n) {
-		return n < 0 && (n += 1), n > 1 && --n, n < 1 / 6 ? e + (t - e) * 6 * n : n < 1 / 2 ? t : n < 2 / 3 ? e + (t - e) * (2 / 3 - n) * 6 : e;
+		return n < 0 && (n += 1), n > 1 && --n, n < 1 / 6 ? e + (t - e) * 6 * n : n < .5 ? t : n < 2 / 3 ? e + (t - e) * (2 / 3 - n) * 6 : e;
 	}
 	var s = {
 		aliceblue: [
@@ -1693,8 +1719,7 @@
 			return n;
 		}
 	};
-	//#endregion
-	//#region src/event-emitter.js
+	// src/event-emitter.js
 	var EventEmitter = class {
 		#events;
 		constructor() {
@@ -1759,8 +1784,7 @@
 			return this;
 		}
 	};
-	//#endregion
-	//#region src/color.js
+	// src/color.js
 	/**
 	* Color normalization for captured computed styles.
 	*
@@ -2012,8 +2036,7 @@
 			alpha: parts.length > 3 ? parts[3] : 1
 		};
 	}
-	//#endregion
-	//#region src/blob-style.js
+	// src/blob-style.js
 	/**
 	* The blob's static base styles — everything that does not come from a keyframe.
 	* Its own module so it can be asserted without a DOM.
@@ -2042,8 +2065,7 @@
 			willChange: "top, left, width, height, opacity"
 		};
 	}
-	//#endregion
-	//#region src/blob-container.js
+	// src/blob-container.js
 	/**
 	* Where the blob lives for a flight. Its own module so the resolution rules can be
 	* asserted without a DOM (see test/blob-container.test.mjs).
@@ -2082,8 +2104,7 @@
 	function isElement(value) {
 		return typeof value === "object" && value.nodeType === 1 && typeof value.appendChild === "function";
 	}
-	//#endregion
-	//#region src/shadow.js
+	// src/shadow.js
 	/**
 	* Box-shadow capture and interpolation.
 	*
@@ -2171,8 +2192,7 @@
 	function round$1(value) {
 		return Math.round(value * 100) / 100;
 	}
-	//#endregion
-	//#region src/morph-engine.js
+	// src/morph-engine.js
 	var TRAVEL = 1e3;
 	var SETTLE_POSITION_EPSILON = 1;
 	var SETTLE_DELTA_EPSILON = .5;
@@ -2367,7 +2387,7 @@
 			super();
 			this.#attraction = attraction;
 			this.#friction = friction;
-			this.#spring = new b({
+			this.#spring = new r$1({
 				attraction,
 				friction
 			});
@@ -3145,8 +3165,7 @@
 			this.#savedInline.delete(element);
 		}
 	};
-	//#endregion
-	//#region src/morph-group.js
+	// src/morph-group.js
 	/**
 	* Per-item launch offset. A negative stagger runs the set in reverse order —
 	* the last item launches first — same convention as timeline-engine's clips.
@@ -3328,7 +3347,6 @@
 			this.#pendingLaunches.clear();
 		}
 	};
-	//#endregion
 	exports.MorphEngine = MorphEngine;
 	exports.MorphGroup = MorphGroup;
 });
